@@ -1,0 +1,30 @@
+<idea-plugin>
+    <id>com.mybatis.sql.plugin</id>
+    <name>MyBatis SQL Interceptor</name>
+    <vendor>MyBatis SQL Plugin</vendor>
+
+    <description><![CDATA[
+        <h2>MyBatis SQL 运行时拦截插件</h2>
+        <p>零代码侵入，自动捕获并展示应用执行时的完整 SQL。</p>
+        <ul>
+            <li>通过 Java Agent 字节码增强，拦截 MyBatis Executor</li>
+            <li>实时展示运行时完整 SQL（含参数值）</li>
+            <li>支持多进程同时连接</li>
+            <li>SQL 历史记录与搜索</li>
+        </ul>
+    ]]></description>
+
+    <depends>com.intellij.modules.platform</depends>
+    <depends>com.intellij.modules.java</depends>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <!-- Tool Window -->
+        <toolWindow id="MyBatis SQL"
+                    anchor="bottom"
+                    factoryClass="com.mybatis.sql.plugin.ui.SqlToolWindowFactory"
+                    icon="/icons/mybatis.svg"/>
+
+        <!-- 插件启动时自动初始化 -->
+        <postStartupActivity implementation="com.mybatis.sql.plugin.core.PluginStartupActivity"/>
+    </extensions>
+</idea-plugin>

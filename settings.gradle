@@ -1,0 +1,11 @@
+pluginManagement {
+    repositories {
+        gradlePluginPortal()
+        mavenCentral()
+    }
+}
+
+rootProject.name = 'mybatis-sql-plugin'
+
+include 'sql-agent'
+include 'idea-plugin'

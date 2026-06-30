@@ -1,0 +1,49 @@
+plugins {
+    id 'java'
+    id 'org.jetbrains.intellij.platform' version '2.2.1'
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
+}
+
+repositories {
+    mavenCentral()
+    intellijPlatform {
+        defaultRepositories()
+    }
+}
+
+dependencies {
+    implementation 'com.google.code.gson:gson:2.10.1'
+
+    intellijPlatform {
+        // 使用 IntelliJ IDEA Ultimate 2025.1（较新版本）
+        intellijIdeaUltimate('2025.1')
+        bundledPlugin('com.intellij.java')
+        instrumentationTools()
+    }
+}
+
+intellijPlatform {
+    pluginConfiguration {
+        id = 'com.mybatis.sql.plugin'
+        name = 'MyBatis SQL Interceptor'
+        version = '1.0.0-SNAPSHOT'
+
+        description = '''
+            MyBatis SQL 运行时拦截插件 - 零代码侵入，自动捕获并展示应用执行时的完整 SQL
+        '''.stripIndent()
+
+        ideaVersion {
+            sinceBuild = '241'
+            // 不限制最高版本，兼容未来 IDE
+            untilBuild = provider { null }
+        }
+    }
+}
+
+tasks.runIde {
+    jvmArgs = ['-Dmybatis.sql.plugin.dev=true']
+}
