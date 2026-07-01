@@ -2,13 +2,12 @@ package com.mybatis.sql.plugin.ui;
 
 import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.project.Project;
-import com.intellij.openapi.ui.Messages;
 import com.intellij.openapi.wm.ToolWindow;
 import com.intellij.ui.components.JBScrollPane;
 import com.intellij.ui.table.JBTable;
-import com.mybatis.sql.plugin.core.AgentLoader;
-import com.mybatis.sql.plugin.core.JvmProcessFinder;
-import com.mybatis.sql.plugin.core.SqlReceiver;
+import com.mybatis.sql.plugin.core.PluginUtil;
+import com.mybatis.sql.plugin.core.SqlPluginConfig;
+import com.mybatis.sql.plugin.core.SqlReceiverHolder;
 import com.mybatis.sql.plugin.model.SqlEvent;
 
 import javax.swing.*;
@@ -18,11 +17,12 @@ import java.awt.*;
 import java.awt.datatransfer.StringSelection;
 import java.text.SimpleDateFormat;
 import java.util.Date;
-import java.util.List;
+import java.util.function.Consumer;
 
 /**
  * SQL 监控面板
- * 展示运行时捕获的 SQL 列表
+ * 自动接收并展示运行时捕获的 SQL 列表。
+ * Agent 通过 JavaProgramPatcher 在程序启动时自动注入，无需手动连接。
  */
 public class SqlToolWindowPanel extends JPanel {
 
@@ -34,8 +34,9 @@ public class SqlToolWindowPanel extends JPanel {
     private final JLabel versionLabel;
     private final JTextArea sqlDetailArea;
 
-    private static SqlReceiver sqlReceiver;
-    private static final int DEFAULT_PORT = 19527;
+    /** 全局事件监听器引用（用于 dispose 时移除） */
+    private Consumer<SqlEvent> eventListener;
+
     private static final SimpleDateFormat TIME_FORMAT = new SimpleDateFormat("HH:mm:ss.SSS");
 
     public SqlToolWindowPanel(Project project, ToolWindow toolWindow) {
@@ -51,13 +52,9 @@ public class SqlToolWindowPanel extends JPanel {
         // 左侧按钮区
         JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
 
-        JButton connectBtn = new JButton("连接进程");
-        connectBtn.addActionListener(e -> doConnect());
-        buttonPanel.add(connectBtn);
-
-        JButton disconnectBtn = new JButton("断开连接");
-        disconnectBtn.addActionListener(e -> doDisconnect());
-        buttonPanel.add(disconnectBtn);
+        JButton portBtn = new JButton("设置端口");
+        portBtn.addActionListener(e -> doChangePort());
+        buttonPanel.add(portBtn);
 
         JButton clearBtn = new JButton("清空 SQL");
         clearBtn.addActionListener(e -> doClear());
@@ -67,11 +64,11 @@ public class SqlToolWindowPanel extends JPanel {
 
         // 右侧状态区
         JPanel statusPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
-        statusLabel = new JLabel("状态: 未连接");
+        statusLabel = new JLabel("状态: 等待中...");
         statusLabel.setForeground(Color.GRAY);
         statusPanel.add(statusLabel);
         statusPanel.add(Box.createHorizontalStrut(12));
-        versionLabel = new JLabel("Agent: 未加载");
+        versionLabel = new JLabel("Agent: 等待连接");
         versionLabel.setForeground(Color.GRAY);
         statusPanel.add(versionLabel);
 
@@ -117,7 +114,7 @@ public class SqlToolWindowPanel extends JPanel {
         tableScroll.setPreferredSize(new Dimension(800, 200));
 
         JPanel detailPanel = new JPanel(new BorderLayout());
-        detailPanel.setBorder(BorderFactory.createTitledBorder("SQL 详情 (点击复制)"));
+        detailPanel.setBorder(BorderFactory.createTitledBorder("SQL 详情 (右键复制)"));
         JBScrollPane detailScroll = new JBScrollPane(sqlDetailArea);
         detailPanel.add(detailScroll, BorderLayout.CENTER);
 
@@ -140,99 +137,96 @@ public class SqlToolWindowPanel extends JPanel {
         JSplitPane splitPane = new JSplitPane(JSplitPane.VERTICAL_SPLIT, tableScroll, detailPanel);
         splitPane.setDividerLocation(200);
         add(splitPane, BorderLayout.CENTER);
+
+        // === 自动注册 SQL 事件监听 ===
+        registerEventListener();
+        // 刷新状态显示
+        refreshStatus();
     }
 
     /**
-     * 连接进程
+     * 注册全局 SQL 事件监听
      */
-    private void doConnect() {
-        // 查找 Java 进程
-        List<JvmProcessFinder.JavaProcess> processes = JvmProcessFinder.findProcesses();
-        if (processes.isEmpty()) {
-            Messages.showInfoMessage(project, "未发现运行中的 Java 进程", "连接进程");
-            return;
-        }
+    private void registerEventListener() {
+        eventListener = event -> {
+            addSqlEvent(event);
+            // 动态更新 Agent 版本
+            if (event.getAgentVersion() != null) {
+                updateAgentVersion(event.getAgentVersion());
+            }
+        };
+        SqlReceiverHolder.addListener(eventListener);
+    }
 
-        // 构建选择列表
-        java.util.List<String> displayNames = processes.stream()
-                .map(JvmProcessFinder.JavaProcess::toString)
-                .collect(java.util.stream.Collectors.toList());
-        
-        // 使用输入对话框让用户选择进程
-        String message = "选择要连接的 Java 进程：\n\n";
-        for (int i = 0; i < displayNames.size(); i++) {
-            message += (i + 1) + ". " + displayNames.get(i) + "\n";
-        }
-        message += "\n请输入序号 (1-" + displayNames.size() + "):";
-        
-        String input = Messages.showInputDialog(
-                project,
-                message,
-                "连接 Java 进程",
-                null
-        );
-        
-        if (input == null || input.isEmpty()) return;
-        
-        int selected;
-        try {
-            selected = Integer.parseInt(input.trim()) - 1;
-        } catch (NumberFormatException e) {
-            return;
-        }
-
-        if (selected < 0 || selected >= processes.size()) return;
-
-        JvmProcessFinder.JavaProcess selectedProcess = processes.get(selected);
-        String pid = selectedProcess.getPid();
-
-        // 启动 SQL 接收服务（如果未启动）
-        if (sqlReceiver == null || !sqlReceiver.isRunning()) {
-            sqlReceiver = new SqlReceiver(DEFAULT_PORT);
-            sqlReceiver.start();
-        }
-
-        // Attach Agent
-        boolean success = AgentLoader.attach(pid, DEFAULT_PORT);
-        if (success) {
-            updateStatus("已连接 [" + pid + "]", true);
-            // 注册 SQL 事件监听
-            sqlReceiver.addListener(this::addSqlEvent);
-            Messages.showInfoMessage(project,
-                    "成功连接到进程 [" + pid + "]\n开始捕获 MyBatis SQL...",
-                    "连接成功");
+    /**
+     * 刷新状态显示
+     */
+    private void refreshStatus() {
+        if (SqlReceiverHolder.isRunning()) {
+            updateStatus("监听中 (端口 " + SqlReceiverHolder.getReceiver().getPort() + ")", true);
         } else {
-            String error = AgentLoader.getLastError();
-            Messages.showErrorDialog(project,
-                    "连接失败\n\n" +
-                    "原因: " + (error != null ? error : "未知错误") + "\n\n" +
-                    "请确保：\n" +
-                    "1. 已执行 gradle :sql-agent:shadowJar 构建 Agent\n" +
-                    "2. 目标进程是 Java 应用\n" +
-                    "3. 当前用户有 Attach 权限",
-                    "连接失败");
+            updateStatus("未启动", false);
+        }
+        // 检查 agent jar 状态
+        String agentJar = PluginUtil.getAgentCoreJarPath();
+        if (agentJar != null) {
+            // 截取文件名显示
+            String shortPath = agentJar;
+            if (shortPath.length() > 50) {
+                shortPath = "..." + shortPath.substring(shortPath.length() - 47);
+            }
+            versionLabel.setText("Agent: 就绪");
+            versionLabel.setForeground(new Color(0, 128, 0));
+            versionLabel.setToolTipText(agentJar);
+        } else {
+            versionLabel.setText("Agent: 未找到 jar");
+            versionLabel.setForeground(Color.RED);
+            versionLabel.setToolTipText("未找到 sql-agent.jar，请执行: gradle :sql-agent:shadowJar");
         }
     }
 
     /**
-     * 断开连接
+     * 修改端口
      */
-    private void doDisconnect() {
-        AgentLoader.detachAll();
-        if (sqlReceiver != null) {
-            sqlReceiver.stop();
+    private void doChangePort() {
+        int currentPort = SqlPluginConfig.getInstance().getPort();
+        String input = javax.swing.JOptionPane.showInputDialog(
+                this,
+                "请输入监听端口号：",
+                "设置端口",
+                javax.swing.JOptionPane.QUESTION_MESSAGE
+        );
+        if (input == null || input.isEmpty()) return;
+
+        int newPort;
+        try {
+            newPort = Integer.parseInt(input.trim());
+            if (newPort < 1 || newPort > 65535) {
+                javax.swing.JOptionPane.showMessageDialog(this,
+                        "端口号必须在 1 ~ 65535 之间", "无效端口", javax.swing.JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+        } catch (NumberFormatException ex) {
+            return;
         }
-        updateStatus("未连接", false);
-        Messages.showInfoMessage(project, "已断开所有连接", "断开连接");
+
+        if (newPort == currentPort) return;
+
+        SqlPluginConfig.getInstance().setPort(newPort);
+        // 重启 SqlReceiver 以使用新端口
+        SqlReceiverHolder.stop();
+        SqlReceiverHolder.ensureReceiverRunning();
+        refreshStatus();
+        javax.swing.JOptionPane.showMessageDialog(this,
+                "端口已更改为 " + newPort + "，接收服务已重启",
+                "端口设置", javax.swing.JOptionPane.INFORMATION_MESSAGE);
     }
 
     /**
      * 清空 SQL 记录
      */
     private void doClear() {
-        if (sqlReceiver != null) {
-            sqlReceiver.clearEvents();
-        }
+        SqlReceiverHolder.clearEvents();
         clearTable();
     }
 
@@ -251,7 +245,9 @@ public class SqlToolWindowPanel extends JPanel {
             });
             // 自动滚动到最新行
             int lastRow = tableModel.getRowCount() - 1;
-            sqlTable.scrollRectToVisible(sqlTable.getCellRect(lastRow, 0, true));
+            if (lastRow >= 0) {
+                sqlTable.scrollRectToVisible(sqlTable.getCellRect(lastRow, 0, true));
+            }
         });
     }
 
@@ -290,8 +286,18 @@ public class SqlToolWindowPanel extends JPanel {
      */
     public void updateAgentVersion(String version) {
         ApplicationManager.getApplication().invokeLater(() -> {
-            versionLabel.setText("Agent: " + version);
+            versionLabel.setText("Agent: v" + version);
             versionLabel.setForeground(new Color(0, 100, 180));
         });
+    }
+
+    /**
+     * 清理资源（面板销毁时调用）
+     */
+    public void dispose() {
+        if (eventListener != null) {
+            SqlReceiverHolder.removeListener(eventListener);
+            eventListener = null;
+        }
     }
 }

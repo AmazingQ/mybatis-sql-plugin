@@ -4,7 +4,7 @@ import java.lang.instrument.Instrumentation;
 
 /**
  * Java Agent 入口类
- * 通过 VirtualMachine.attach() 动态注入到目标 JVM
+ * 通过 -javaagent 或 Attach API 注入到目标 JVM
  */
 public class SqlAgent {
 
@@ -14,7 +14,7 @@ public class SqlAgent {
     public static final String AGENT_VERSION = "1.0.0";
 
     /**
-     * agentmain - 通过 Attach API 注入时调用
+     * agentmain - 通过 Attach API 注入时调用（兼容）
      */
     public static void agentmain(String agentArgs, Instrumentation inst) {
         if (installed) {
@@ -25,7 +25,7 @@ public class SqlAgent {
     }
 
     /**
-     * premain - 通过 -javaagent 启动时调用（兼容）
+     * premain - 通过 -javaagent 启动时调用（主要入口）
      */
     public static void premain(String agentArgs, Instrumentation inst) {
         if (installed) {
@@ -39,23 +39,13 @@ public class SqlAgent {
             return;
         }
         try {
-            // 解析参数：格式为 port|pluginPath
+            // 解析参数：端口号（-javaagent:agent.jar=port）
             int port = 19527;
-            String pluginPath = null;
             if (agentArgs != null && !agentArgs.isEmpty()) {
-                String[] parts = agentArgs.split("\\|");
                 try {
-                    port = Integer.parseInt(parts[0]);
+                    port = Integer.parseInt(agentArgs.trim());
                 } catch (NumberFormatException ignored) {
                 }
-                if (parts.length > 1) {
-                    pluginPath = parts[1];
-                }
-            }
-
-            // 设置插件路径系统属性，供 SqlSender 读取
-            if (pluginPath != null) {
-                System.setProperty("mybatis.sql.plugin.path", pluginPath);
             }
 
             System.out.println("[MyBatisSqlAgent] Installing agent v" + AGENT_VERSION

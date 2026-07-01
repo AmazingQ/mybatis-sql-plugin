@@ -31,6 +31,7 @@ compileJava.dependsOn ':idea-plugin:compileJava'
 jar {
     manifest {
         attributes(
+            'Premain-Class': 'com.mybatis.sql.agent.SqlAgent',
             'Agent-Class': 'com.mybatis.sql.agent.SqlAgent',
             'Can-Retransform-Classes': 'true',
             'Can-Redefine-Classes': 'true'
@@ -40,6 +41,16 @@ jar {
 
 shadowJar {
     archiveClassifier.set('')
+    
+    // 继承 jar 的 manifest 配置
+    manifest {
+        attributes(
+            'Premain-Class': 'com.mybatis.sql.agent.SqlAgent',
+            'Agent-Class': 'com.mybatis.sql.agent.SqlAgent',
+            'Can-Retransform-Classes': 'true',
+            'Can-Redefine-Classes': 'true'
+        )
+    }
     
     // 合并所有依赖，不做 relocate（避免 ASM 处理 @Advice 注解时出错）
     dependencies {

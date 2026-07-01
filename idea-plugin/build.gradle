@@ -47,3 +47,14 @@ intellijPlatform {
 tasks.runIde {
     jvmArgs = ['-Dmybatis.sql.plugin.dev=true']
 }
+
+// 将 sql-agent shadowJar 复制到插件 sandbox 的 lib/ 目录
+// 这样 runIde 启动的沙箱 IDE 中，插件能在自身 lib/ 下找到 agent jar
+tasks.prepareSandbox {
+    dependsOn(':sql-agent:shadowJar')
+    from("${project(':sql-agent').buildDir}/libs") {
+        include 'sql-agent*.jar'
+        exclude '*sources*', '*javadoc*'
+        into('idea-plugin/lib')
+    }
+}

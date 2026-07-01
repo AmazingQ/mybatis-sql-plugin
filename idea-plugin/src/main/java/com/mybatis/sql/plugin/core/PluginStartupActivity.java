@@ -1,5 +1,7 @@
 package com.mybatis.sql.plugin.core;
 
+import com.intellij.notification.NotificationGroupManager;
+import com.intellij.notification.NotificationType;
 import com.intellij.openapi.diagnostic.Logger;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.startup.ProjectActivity;
@@ -8,10 +10,10 @@ import kotlin.coroutines.Continuation;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.io.File;
-
 /**
- * 插件启动时自动初始化 Agent jar 路径
+ * 插件启动时自动初始化：
+ * 1. 检查 Agent jar 是否存在
+ * 2. 启动 SqlReceiver 监听端口
  */
 public class PluginStartupActivity implements ProjectActivity {
 
@@ -20,44 +22,36 @@ public class PluginStartupActivity implements ProjectActivity {
     @Nullable
     @Override
     public Object execute(@NotNull Project project, @NotNull Continuation<? super Unit> continuation) {
-        initializeAgentPath(project);
+        // 启动 SqlReceiver，等待 Agent 连接
+        int port = SqlReceiverHolder.ensureReceiverRunning();
+        if (port > 0) {
+            LOG.info("MyBatis SQL Receiver started on port: " + port);
+        }
+
+        // 检查 Agent jar 是否可找到
+        String agentJar = PluginUtil.getAgentCoreJarPath();
+        if (agentJar == null) {
+            LOG.warn("sql-agent.jar not found! Please run: gradle :sql-agent:shadowJar");
+            notifyUser(project,
+                    "MyBatis SQL Plugin",
+                    "未找到 sql-agent.jar，请先执行构建：\ngradle :sql-agent:shadowJar",
+                    NotificationType.WARNING);
+        } else {
+            LOG.info("Agent jar found: " + agentJar);
+        }
+
         return Unit.INSTANCE;
     }
 
-    private void initializeAgentPath(Project project) {
-        // 尝试从项目目录查找 Agent jar
-        String projectPath = project.getBasePath();
-        if (projectPath != null) {
-            // 开发模式：从项目目录查找
-            File devJar = new File(projectPath, "sql-agent/build/libs/sql-agent-1.0.0-SNAPSHOT.jar");
-            if (devJar.exists()) {
-                AgentLoader.setAgentJarPath(devJar.getAbsolutePath());
-                LOG.info("Agent jar found at: " + devJar.getAbsolutePath());
-                return;
-            }
-
-            // 尝试不带版本号
-            File[] libs = new File(projectPath, "sql-agent/build/libs").listFiles();
-            if (libs != null) {
-                for (File lib : libs) {
-                    if (lib.getName().startsWith("sql-agent") && lib.getName().endsWith(".jar")) {
-                        AgentLoader.setAgentJarPath(lib.getAbsolutePath());
-                        LOG.info("Agent jar found at: " + lib.getAbsolutePath());
-                        return;
-                    }
-                }
-            }
+    private void notifyUser(Project project, String title, String content, NotificationType type) {
+        try {
+            NotificationGroupManager.getInstance()
+                    .getNotificationGroup("MyBatis SQL")
+                    .createNotification(title, content, type)
+                    .notify(project);
+        } catch (Exception e) {
+            // 如果通知组未注册，降级到日志
+            LOG.warn(title + ": " + content);
         }
-
-        // 尝试从用户目录查找
-        String userHome = System.getProperty("user.home");
-        File userJar = new File(userHome, ".mybatis-sql-plugin/sql-agent.jar");
-        if (userJar.exists()) {
-            AgentLoader.setAgentJarPath(userJar.getAbsolutePath());
-            LOG.info("Agent jar found at: " + userJar.getAbsolutePath());
-            return;
-        }
-
-        LOG.warn("Agent jar not found. Please run: gradle :sql-agent:shadowJar");
     }
 }

@@ -26,5 +26,14 @@
 
         <!-- 插件启动时自动初始化 -->
         <postStartupActivity implementation="com.mybatis.sql.plugin.core.PluginStartupActivity"/>
+
+        <!-- 运行 Java 程序时自动注入 -javaagent -->
+        <java.programPatcher implementation="com.mybatis.sql.plugin.core.SqlProgramPatcher"/>
+
+        <!-- 持久化配置 -->
+        <applicationService serviceImplementation="com.mybatis.sql.plugin.core.SqlPluginConfig"/>
+
+        <!-- 通知组 -->
+        <notificationGroup id="MyBatis SQL" displayType="BALLOON"/>
     </extensions>
 </idea-plugin>
