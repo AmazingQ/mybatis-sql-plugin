@@ -63,7 +63,7 @@ public class SqlAdvice {
      * 从 StatementHandler 中解析 MappedStatement ID
      * RoutingStatementHandler → delegate → mappedStatement → id
      */
-    private static String resolveMapperId(Object handler) {
+    public static String resolveMapperId(Object handler) {
         try {
             // 尝试获取 delegate 字段（RoutingStatementHandler 内部的实际 handler）
             Object delegate = getFieldValue(handler, "delegate");
@@ -173,7 +173,7 @@ public class SqlAdvice {
      * 通过 MyBatis Configuration.newMetaObject() 创建 MetaObject
      * MetaObject 能正确处理 Map、POJO、嵌套属性、TypeHandler 等
      */
-    private static Object createMetaObject(Object boundSql, Object parameter) {
+    public static Object createMetaObject(Object boundSql, Object parameter) {
         if (parameter == null) return null;
         try {
             // BoundSql.getConfiguration() 或 MappedStatement 中获取 Configuration
@@ -191,7 +191,7 @@ public class SqlAdvice {
     /**
      * 解析参数值：优先检查 additionalParameters（拦截器添加的值），再用 MetaObject
      */
-    private static Object resolveParameterValue(Object metaObject, Object boundSql,
+    public static Object resolveParameterValue(Object metaObject, Object boundSql,
                                                  Object parameter, String property) {
         // 1. 优先检查 additionalParameters（拦截器添加的租户、分页等参数）
         try {
@@ -235,7 +235,7 @@ public class SqlAdvice {
     /**
      * 获取 ParameterMapping 的 property 名称
      */
-    private static String getMappingProperty(Object mapping) {
+    public static String getMappingProperty(Object mapping) {
         try {
             Method getProperty = mapping.getClass().getMethod("getProperty");
             return (String) getProperty.invoke(mapping);
@@ -279,7 +279,7 @@ public class SqlAdvice {
     /**
      * 在类继承链中查找字段
      */
-    private static java.lang.reflect.Field findFieldInHierarchy(Class<?> clazz, String name) {
+    public static java.lang.reflect.Field findFieldInHierarchy(Class<?> clazz, String name) {
         Class<?> current = clazz;
         while (current != null && current != Object.class) {
             try {
@@ -321,7 +321,7 @@ public class SqlAdvice {
         return "'" + value.toString().replace("'", "''") + "'";
     }
 
-    private static String formatCollection(Collection<?> collection) {
+    public static String formatCollection(Collection<?> collection) {
         StringBuilder sb = new StringBuilder("(");
         boolean first = true;
         for (Object item : collection) {
@@ -333,7 +333,7 @@ public class SqlAdvice {
         return sb.toString();
     }
 
-    private static String formatArray(Object array) {
+    public static String formatArray(Object array) {
         StringBuilder sb = new StringBuilder("(");
         int length = Array.getLength(array);
         for (int i = 0; i < length; i++) {
