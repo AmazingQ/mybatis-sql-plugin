@@ -20,29 +20,27 @@ import java.util.Map;
 public class SqlAdvice {
 
     @Advice.OnMethodEnter
-    public static void onEnter(@Advice.This Object executor,
+    public static void onEnter(@Advice.This Object handler,
                                @Advice.Origin String methodName,
                                @Advice.AllArguments Object[] args) {
         try {
-            if (args == null || args.length < 1) {
-                return;
-            }
+            // handler = RoutingStatementHandler
+            // 从 handler 获取 BoundSql（已经过所有拦截器处理，包含租户、分页等修改）
+            Method getBoundSql = handler.getClass().getMethod("getBoundSql");
+            Object boundSql = getBoundSql.invoke(handler);
+            if (boundSql == null) return;
 
-            // args[0] = MappedStatement, args[1] = parameter object
-            Object mappedStatement = args[0];
-            Object parameter = args.length > 1 ? args[1] : null;
-
-            // 通过反射获取 MappedStatement.getBoundSql(parameter)
-            Method getBoundSql = mappedStatement.getClass().getMethod("getBoundSql", Object.class);
-            Object boundSql = getBoundSql.invoke(mappedStatement, parameter);
-
-            // 获取 SQL 字符串（MyBatis 已将 #{} 替换为 ?）
+            // 获取 SQL 字符串（包含拦截器添加的条件，如 tenant_id = 10010）
             Method getSql = boundSql.getClass().getMethod("getSql");
             String sql = (String) getSql.invoke(boundSql);
+            if (sql == null || sql.isEmpty()) return;
 
-            // 获取 MappedStatement 的 id
-            Method getId = mappedStatement.getClass().getMethod("getId");
-            String mapperId = (String) getId.invoke(mappedStatement);
+            // 从 handler 获取 MappedStatement（通过反射访问内部字段）
+            String mapperId = resolveMapperId(handler);
+
+            // 从 boundSql 获取参数对象
+            Method getParameterObject = boundSql.getClass().getMethod("getParameterObject");
+            Object parameter = getParameterObject.invoke(boundSql);
 
             // 构建完整 SQL（将 ? 替换为实际参数值）
             String fullSql = buildFullSql(sql, boundSql, parameter);
@@ -62,16 +60,46 @@ public class SqlAdvice {
     }
 
     /**
+     * 从 StatementHandler 中解析 MappedStatement ID
+     * RoutingStatementHandler → delegate → mappedStatement → id
+     */
+    private static String resolveMapperId(Object handler) {
+        try {
+            // 尝试获取 delegate 字段（RoutingStatementHandler 内部的实际 handler）
+            Object delegate = getFieldValue(handler, "delegate");
+            Object target = (delegate != null) ? delegate : handler;
+
+            // 从 handler 获取 mappedStatement
+            Object ms = getFieldValue(target, "mappedStatement");
+            if (ms != null) {
+                Method getId = ms.getClass().getMethod("getId");
+                return (String) getId.invoke(ms);
+            }
+        } catch (Exception ignored) {
+        }
+        return "unknown";
+    }
+
+    /**
      * 构建完整 SQL：将 ? 占位符替换为实际参数值
      * 使用 MyBatis MetaObject 进行参数解析，支持所有参数类型
      */
     public static String buildFullSql(String sql, Object boundSql, Object parameter) {
         try {
-            // 获取 ParameterMapping 列表
+            // 获取 ParameterMapping 列表（返回的是 List<ParameterMapping>，不是数组）
             Method getParameterMappings = boundSql.getClass().getMethod("getParameterMappings");
-            Object[] parameterMappings = (Object[]) getParameterMappings.invoke(boundSql);
+            Object parameterMappingsObj = getParameterMappings.invoke(boundSql);
 
-            if (parameterMappings == null || parameterMappings.length == 0) {
+            java.util.List<?> parameterMappings;
+            if (parameterMappingsObj instanceof java.util.List) {
+                parameterMappings = (java.util.List<?>) parameterMappingsObj;
+            } else if (parameterMappingsObj instanceof Object[]) {
+                parameterMappings = java.util.Arrays.asList((Object[]) parameterMappingsObj);
+            } else {
+                return sql;
+            }
+
+            if (parameterMappings.isEmpty()) {
                 return sql;
             }
 
@@ -118,8 +146,8 @@ public class SqlAdvice {
                         continue;
                     }
 
-                    if (paramIndex < parameterMappings.length) {
-                        Object mapping = parameterMappings[paramIndex];
+                    if (paramIndex < parameterMappings.size()) {
+                        Object mapping = parameterMappings.get(paramIndex);
                         String property = getMappingProperty(mapping);
                         Object value = resolveParameterValue(metaObject, boundSql, parameter, property);
                         result.append(formatValue(value));
@@ -161,23 +189,11 @@ public class SqlAdvice {
     }
 
     /**
-     * 解析参数值：优先使用 MetaObject，降级使用反射
+     * 解析参数值：优先检查 additionalParameters（拦截器添加的值），再用 MetaObject
      */
     private static Object resolveParameterValue(Object metaObject, Object boundSql,
                                                  Object parameter, String property) {
-        // 1. 优先通过 MetaObject 获取（MyBatis 原生方式，支持所有场景）
-        if (metaObject != null) {
-            try {
-                Method hasGetter = metaObject.getClass().getMethod("hasGetter", String.class);
-                if ((Boolean) hasGetter.invoke(metaObject, property)) {
-                    Method getValue = metaObject.getClass().getMethod("getValue", String.class);
-                    return getValue.invoke(metaObject, property);
-                }
-            } catch (Exception ignored) {
-            }
-        }
-
-        // 2. 检查 additionalParameters（foreach 中的 item、index、__frch_* 等）
+        // 1. 优先检查 additionalParameters（拦截器添加的租户、分页等参数）
         try {
             Method hasAdditionalParameter = boundSql.getClass()
                     .getMethod("hasAdditionalParameter", String.class);
@@ -189,16 +205,25 @@ public class SqlAdvice {
         } catch (Exception ignored) {
         }
 
+        // 2. 通过 MetaObject 获取（MyBatis 原生方式，支持 Map、POJO、嵌套属性）
+        if (metaObject != null) {
+            try {
+                Method hasGetter = metaObject.getClass().getMethod("hasGetter", String.class);
+                if ((Boolean) hasGetter.invoke(metaObject, property)) {
+                    Method getValue = metaObject.getClass().getMethod("getValue", String.class);
+                    return getValue.invoke(metaObject, property);
+                }
+            } catch (Exception ignored) {
+            }
+        }
+
         // 3. 降级：手动从参数对象中提取
         if (parameter == null) return null;
 
         try {
             // Map 参数（@Param 多参数情况）
             if (parameter instanceof Map) {
-                Object val = ((Map<?, ?>) parameter).get(property);
-                if (val != null) return val;
-                // 尝试带 param1/param2 前缀
-                return null;
+                return ((Map<?, ?>) parameter).get(property);
             }
             // POJO 参数
             return getFieldValue(parameter, property);
