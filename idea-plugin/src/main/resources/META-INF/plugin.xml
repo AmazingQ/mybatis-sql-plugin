@@ -1,18 +1,63 @@
 <idea-plugin>
     <id>com.mybatis.sql.plugin</id>
-    <name>MyBatis SQL Interceptor</name>
-    <vendor>MyBatis SQL Plugin</vendor>
+    <name>MyBatis SQL Log</name>
+    <vendor email="" url="">MyBatis SQL Log</vendor>
 
     <description><![CDATA[
-        <h2>MyBatis SQL 运行时拦截插件</h2>
-        <p>零代码侵入，自动捕获并展示应用执行时的完整 SQL。</p>
+        <h2>MyBatis SQL Log</h2>
+        <p>
+            <strong>零侵入、全自动的 MyBatis SQL 日志监控工具。</strong><br/>
+            无需修改任何代码或配置，即可在 IDE 中实时查看应用运行时执行的每一条完整 SQL。
+        </p>
+
+        <h3>核心特性</h3>
         <ul>
-            <li>通过 Java Agent 字节码增强，拦截 MyBatis Executor</li>
-            <li>实时展示运行时完整 SQL（含参数值）</li>
-            <li>支持多进程同时连接</li>
-            <li>SQL 历史记录与搜索</li>
+            <li><b>零侵入</b> — 无需修改代码、无需添加依赖、无需配置 MyBatis 拦截器</li>
+            <li><b>全自动注入</b> — 基于 JavaProgramPatcher，运行 Java 程序时自动注入 Agent，无需手动附加 <code>-javaagent</code> 参数</li>
+            <li><b>完整 SQL 展示</b> — 自动将 <code>?</code> 占位符替换为实际参数值，生成可直接复制执行的完整 SQL</li>
+            <li><b>兼容拦截器</b> — 捕获经过所有 MyBatis 拦截器（租户、分页、数据权限等）处理后的最终 SQL</li>
+            <li><b>多进程支持</b> — 支持多个 Java 进程同时连接，通过 PID 和进程名区分来源</li>
+            <li><b>实时监听</b> — Socket 通信，SQL 执行后毫秒级展示在 IDE 面板中</li>
+            <li><b>端口可配</b> — 监听端口可自定义，避免端口冲突</li>
+        </ul>
+
+        <h3>工作原理</h3>
+        <ol>
+            <li>插件启动时自动开启 Socket 监听服务</li>
+            <li>通过 IDEA 运行 Java 程序时，自动注入 <code>-javaagent</code> 参数</li>
+            <li>Agent 使用 ByteBuddy 字节码增强，拦截 MyBatis <code>RoutingStatementHandler</code></li>
+            <li>提取经过所有拦截器处理后的最终 SQL，填充参数值后回传给插件</li>
+            <li>插件在 Tool Window 中实时展示 SQL 列表，支持查看详情和复制</li>
+        </ol>
+
+        <h3>使用方式</h3>
+        <ol>
+            <li>安装插件并重启 IDE</li>
+            <li>打开底部 <b>MyBatis SQL</b> 工具窗口</li>
+            <li>正常运行你的 Spring Boot / Java 应用</li>
+            <li>SQL 日志自动出现在面板中，点击行可查看完整 SQL</li>
+        </ol>
+
+        <h3>技术栈</h3>
+        <ul>
+            <li>ByteBuddy 字节码增强</li>
+            <li>MyBatis MetaObject 参数解析</li>
+            <li>IntelliJ JavaProgramPatcher 自动注入</li>
+            <li>Socket 实时通信</li>
         </ul>
     ]]></description>
+
+    <change-notes><![CDATA[
+        <h3>v1.0.0</h3>
+        <ul>
+            <li>首次发布</li>
+            <li>支持 MyBatis SQL 实时捕获与展示</li>
+            <li>支持参数占位符自动填充</li>
+            <li>支持租户、分页等拦截器改写后的 SQL</li>
+            <li>支持多进程同时监控</li>
+            <li>支持自定义监听端口</li>
+        </ul>
+    ]]></change-notes>
 
     <depends>com.intellij.modules.platform</depends>
     <depends>com.intellij.modules.java</depends>

@@ -29,11 +29,20 @@ dependencies {
 intellijPlatform {
     pluginConfiguration {
         id = 'com.mybatis.sql.plugin'
-        name = 'MyBatis SQL Interceptor'
-        version = '1.0.0-SNAPSHOT'
+        name = 'MyBatis SQL Log'
+        version = '1.0.0'
 
         description = '''
-            MyBatis SQL 运行时拦截插件 - 零代码侵入，自动捕获并展示应用执行时的完整 SQL
+            零侵入、全自动的 MyBatis SQL 日志监控工具。
+            无需修改任何代码或配置，即可在 IDE 中实时查看应用运行时执行的每一条完整 SQL。
+            
+            核心特性：
+            - 零侵入：无需修改代码、无需添加依赖
+            - 全自动注入：运行 Java 程序时自动注入 Agent
+            - 完整 SQL 展示：自动填充参数占位符
+            - 兼容拦截器：捕获租户、分页等拦截器改写后的最终 SQL
+            - 多进程支持：支持多个 Java 进程同时监控
+            - 端口可配：监听端口可自定义
         '''.stripIndent()
 
         ideaVersion {
@@ -49,12 +58,34 @@ tasks.runIde {
 }
 
 // 将 sql-agent shadowJar 复制到插件 sandbox 的 lib/ 目录
-// 这样 runIde 启动的沙箱 IDE 中，插件能在自身 lib/ 下找到 agent jar
+// 这样 runIde 或安装到其他机器时，插件能在自身 lib/ 下找到 agent jar
+
+// 确保构建插件前先构建 agent jar
+tasks.named('buildPlugin').configure {
+    dependsOn(':sql-agent:shadowJar')
+}
+
 tasks.prepareSandbox {
     dependsOn(':sql-agent:shadowJar')
-    from("${project(':sql-agent').buildDir}/libs") {
+    from("${project(':sql-agent').layout.buildDirectory.get().asFile}/libs") {
         include 'sql-agent*.jar'
         exclude '*sources*', '*javadoc*'
         into('idea-plugin/lib')
+    }
+
+    // 构建时打印 agent jar 信息，方便排查
+    doLast {
+        def libDir = file("${layout.buildDirectory.get().asFile.path}/idea-sandbox")
+        def agentJar = null
+        libDir.eachFileRecurse { f ->
+            if (f.name.startsWith('sql-agent') && f.name.endsWith('.jar')) {
+                agentJar = f
+            }
+        }
+        if (agentJar != null) {
+            println "\n✓ sql-agent.jar packaged: ${agentJar.name} (${(agentJar.length() / 1024 / 1024).round(1)}MB)"
+        } else {
+            println "\n✗ WARNING: sql-agent.jar NOT found in sandbox!"
+        }
     }
 }

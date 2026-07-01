@@ -42,8 +42,11 @@ public class SqlAdvice {
             Method getParameterObject = boundSql.getClass().getMethod("getParameterObject");
             Object parameter = getParameterObject.invoke(boundSql);
 
+            // 从 handler 获取 Configuration（用于创建 MetaObject 解析参数）
+            Object configuration = resolveConfiguration(handler);
+
             // 构建完整 SQL（将 ? 替换为实际参数值）
-            String fullSql = buildFullSql(sql, boundSql, parameter);
+            String fullSql = buildFullSql(sql, boundSql, parameter, configuration);
 
             // 构造事件并发送
             SqlEvent event = new SqlEvent(
@@ -84,7 +87,7 @@ public class SqlAdvice {
      * 构建完整 SQL：将 ? 占位符替换为实际参数值
      * 使用 MyBatis MetaObject 进行参数解析，支持所有参数类型
      */
-    public static String buildFullSql(String sql, Object boundSql, Object parameter) {
+    public static String buildFullSql(String sql, Object boundSql, Object parameter, Object configuration) {
         try {
             // 获取 ParameterMapping 列表（返回的是 List<ParameterMapping>，不是数组）
             Method getParameterMappings = boundSql.getClass().getMethod("getParameterMappings");
@@ -104,7 +107,7 @@ public class SqlAdvice {
             }
 
             // 使用 MyBatis MetaObject 包装参数对象（支持 Map、POJO、嵌套属性等）
-            Object metaObject = createMetaObject(boundSql, parameter);
+            Object metaObject = createMetaObject(configuration, parameter);
 
             // 逐个替换 ? 占位符
             StringBuilder result = new StringBuilder();
@@ -170,17 +173,29 @@ public class SqlAdvice {
     }
 
     /**
+     * 从 StatementHandler 中解析 Configuration
+     * RoutingStatementHandler → delegate → mappedStatement → configuration
+     */
+    public static Object resolveConfiguration(Object handler) {
+        try {
+            Object delegate = getFieldValue(handler, "delegate");
+            Object target = (delegate != null) ? delegate : handler;
+            Object ms = getFieldValue(target, "mappedStatement");
+            if (ms != null) {
+                return getFieldValue(ms, "configuration");
+            }
+        } catch (Exception ignored) {
+        }
+        return null;
+    }
+
+    /**
      * 通过 MyBatis Configuration.newMetaObject() 创建 MetaObject
      * MetaObject 能正确处理 Map、POJO、嵌套属性、TypeHandler 等
      */
-    public static Object createMetaObject(Object boundSql, Object parameter) {
-        if (parameter == null) return null;
+    public static Object createMetaObject(Object configuration, Object parameter) {
+        if (parameter == null || configuration == null) return null;
         try {
-            // BoundSql.getConfiguration() 或 MappedStatement 中获取 Configuration
-            // 尝试从 boundSql 中获取 configuration 字段
-            Object configuration = getFieldValue(boundSql, "configuration");
-            if (configuration == null) return null;
-
             Method newMetaObject = configuration.getClass().getMethod("newMetaObject", Object.class);
             return newMetaObject.invoke(configuration, parameter);
         } catch (Exception e) {
