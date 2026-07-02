@@ -107,7 +107,7 @@ public class SqlReceiver {
         eventCache.add(event);
         // 超过上限时移除最旧的
         while (eventCache.size() > MAX_CACHE_SIZE) {
-            eventCache.remove(0);
+            eventCache.removeFirst();
         }
     }
 

@@ -74,10 +74,10 @@ public class SqlProgramPatcher extends JavaProgramPatcher {
         vmParametersList.prepend(agentParameter);
 
         LOG.info("Auto-injected sql-agent: " + agentParameter);
-        notifyAllProjects("MyBatis SQL Agent",
-                "已注入 Agent 到 [" + configuration.getClass().getSimpleName() + "]\n"
-                        + "端口: " + port + "  Agent: " + agentCoreJarPath,
-                NotificationType.INFORMATION);
+//        notifyAllProjects("MyBatis SQL Agent",
+//                "已注入 Agent 到 [" + configuration.getClass().getSimpleName() + "]\n"
+//                        + "端口: " + port + "  Agent: " + agentCoreJarPath,
+//                NotificationType.INFORMATION);
     }
 
     /**

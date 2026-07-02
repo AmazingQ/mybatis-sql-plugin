@@ -3,6 +3,7 @@ package com.mybatis.sql.plugin.ui;
 import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.wm.ToolWindow;
+import com.intellij.ui.JBColor;
 import com.intellij.ui.components.JBScrollPane;
 import com.intellij.ui.table.JBTable;
 import com.mybatis.sql.plugin.core.PluginUtil;
@@ -176,11 +177,11 @@ public class SqlToolWindowPanel extends JPanel {
                 shortPath = "..." + shortPath.substring(shortPath.length() - 47);
             }
             versionLabel.setText("Agent: 就绪");
-            versionLabel.setForeground(new Color(0, 128, 0));
+            versionLabel.setForeground(new JBColor(new Color(0, 128, 0), new Color(0, 128, 0)));
             versionLabel.setToolTipText(agentJar);
         } else {
             versionLabel.setText("Agent: 未找到 jar");
-            versionLabel.setForeground(Color.RED);
+            versionLabel.setForeground(JBColor.RED);
             versionLabel.setToolTipText("未找到 sql-agent.jar，请执行: gradle :sql-agent:shadowJar");
         }
     }

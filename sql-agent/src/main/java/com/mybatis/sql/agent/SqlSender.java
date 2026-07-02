@@ -1,6 +1,7 @@
 package com.mybatis.sql.agent;
 
 import java.io.OutputStream;
+import java.lang.management.ManagementFactory;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 
@@ -39,7 +40,7 @@ public class SqlSender {
             }
 
             // 注入进程信息和 Agent 版本
-            event.setPid(String.valueOf(ProcessHandle.current().pid()));
+            event.setPid(resolvePid());
             event.setProcessName(resolveProcessName());
             event.setAgentVersion(SqlAgent.AGENT_VERSION);
 
@@ -57,14 +58,31 @@ public class SqlSender {
     }
 
     /**
-     * 解析当前进程名称
+     * 获取当前进程 PID（兼容 Java 8）
      */
-    private static String resolveProcessName() {
+    private static String resolvePid() {
         try {
-            return ProcessHandle.current().info().commandLine().orElse("unknown");
+            // RuntimeMXBean.getName() 返回 "pid@hostname"
+            String name = ManagementFactory.getRuntimeMXBean().getName();
+            return name.split("@")[0];
         } catch (Exception e) {
             return "unknown";
         }
+    }
+
+    /**
+     * 解析当前进程名称（兼容 Java 8）
+     */
+    private static String resolveProcessName() {
+        try {
+            String cmd = System.getProperty("sun.java.command");
+            if (cmd != null && !cmd.isEmpty()) {
+                // 取主类名（去掉参数）
+                return cmd.split("\\s+")[0];
+            }
+        } catch (Exception ignored) {
+        }
+        return "unknown";
     }
 
     private static void close() {

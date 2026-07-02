@@ -18,7 +18,7 @@ public class SqlToolWindowFactory implements ToolWindowFactory {
         ContentFactory contentFactory = ContentFactory.getInstance();
         Content content = contentFactory.createContent(panel, "SQL Monitor", false);
         // 面板移除时清理资源
-        content.setDisposer(() -> panel.dispose());
+        content.setDisposer(panel::dispose);
         toolWindow.getContentManager().addContent(content);
     }
 }
