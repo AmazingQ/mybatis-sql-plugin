@@ -24,7 +24,7 @@ public class SqlAdvice {
                                @Advice.Origin String methodName,
                                @Advice.AllArguments Object[] args) {
         try {
-            // handler = RoutingStatementHandler
+            // handler = BaseStatementHandler 的子类（PreparedStatementHandler / SimpleStatementHandler 等）
             // 从 handler 获取 BoundSql（已经过所有拦截器处理，包含租户、分页等修改）
             Method getBoundSql = handler.getClass().getMethod("getBoundSql");
             Object boundSql = getBoundSql.invoke(handler);
@@ -64,16 +64,13 @@ public class SqlAdvice {
 
     /**
      * 从 StatementHandler 中解析 MappedStatement ID
-     * RoutingStatementHandler → delegate → mappedStatement → id
+     * BaseStatementHandler → mappedStatement → id
      */
     public static String resolveMapperId(Object handler) {
         try {
-            // 尝试获取 delegate 字段（RoutingStatementHandler 内部的实际 handler）
-            Object delegate = getFieldValue(handler, "delegate");
-            Object target = (delegate != null) ? delegate : handler;
-
-            // 从 handler 获取 mappedStatement
-            Object ms = getFieldValue(target, "mappedStatement");
+            // handler 是 BaseStatementHandler 的子类（PreparedStatementHandler 等）
+            // mappedStatement 字段直接在 BaseStatementHandler 上
+            Object ms = getFieldValue(handler, "mappedStatement");
             if (ms != null) {
                 Method getId = ms.getClass().getMethod("getId");
                 return (String) getId.invoke(ms);
@@ -174,13 +171,11 @@ public class SqlAdvice {
 
     /**
      * 从 StatementHandler 中解析 Configuration
-     * RoutingStatementHandler → delegate → mappedStatement → configuration
+     * BaseStatementHandler → mappedStatement → configuration
      */
     public static Object resolveConfiguration(Object handler) {
         try {
-            Object delegate = getFieldValue(handler, "delegate");
-            Object target = (delegate != null) ? delegate : handler;
-            Object ms = getFieldValue(target, "mappedStatement");
+            Object ms = getFieldValue(handler, "mappedStatement");
             if (ms != null) {
                 return getFieldValue(ms, "configuration");
             }
