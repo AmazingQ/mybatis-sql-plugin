@@ -3,6 +3,9 @@
     <name>MyBatis SQL Log</name>
     <vendor email="862999419@qq.com" url="https://github.com/AmazingQ/mybatis-sql-plugin">MyBatis SQL Log</vendor>
 
+    <!-- Marketplace 插件图标（256x256 SVG 或 PNG） -->
+    <idea-icon>/META-INF/pluginIcgon.svg</idea-icon>
+
     <description><![CDATA[
         <h2>MyBatis SQL Log</h2>
         <p>
