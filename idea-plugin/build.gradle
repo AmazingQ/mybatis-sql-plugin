@@ -30,7 +30,7 @@ intellijPlatform {
     pluginConfiguration {
         id = 'com.mybatis.sql.plugin'
         name = 'MyBatis SQL Log'
-        version = '1.0.4'
+        version = '1.0.5'
 
         description = '''
             MyBatis SQL Log - Zero-invasion, fully automatic MyBatis SQL log monitoring tool.

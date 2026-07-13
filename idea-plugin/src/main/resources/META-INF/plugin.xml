@@ -53,7 +53,7 @@
     ]]></description>
 
     <change-notes><![CDATA[
-        <h3>v1.0.4</h3>
+        <h3>v1.0.5</h3>
         <ul>
             <li>修复 macOS 路径含空格（Application Support）导致无法找到 agent jar 的问题</li>
             <li>修复 URL 编码路径（%20）未解码导致文件查找失败的问题</li>
@@ -90,7 +90,7 @@
         <toolWindow id="MyBatis SQL"
                     anchor="bottom"
                     factoryClass="com.mybatis.sql.plugin.ui.SqlToolWindowFactory"
-                    icon="/icons/mybatis.svg"/>
+                    icon="/META-INF/pluginIcgon.svg"/>
 
         <!-- 插件启动时自动初始化 -->
         <postStartupActivity implementation="com.mybatis.sql.plugin.core.PluginStartupActivity"/>
