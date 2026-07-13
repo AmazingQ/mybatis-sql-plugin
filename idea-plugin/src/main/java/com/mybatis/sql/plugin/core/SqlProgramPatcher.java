@@ -42,9 +42,10 @@ public class SqlProgramPatcher extends JavaProgramPatcher {
         // 1. 获取 agent jar 包路径
         String agentCoreJarPath = PluginUtil.getAgentCoreJarPath();
         if (agentCoreJarPath == null) {
-            LOG.warn("sql-agent.jar not found, skipping auto-injection.");
+            String pluginPath = PluginUtil.getPluginInstallPath();
+            LOG.warn("sql-agent.jar not found, skipping auto-injection. Plugin path: " + pluginPath);
             notifyAllProjects("MyBatis SQL Agent",
-                    "未找到 sql-agent.jar，请执行: gradle :sql-agent:shadowJar",
+                    "未找到 sql-agent.jar\n插件路径: " + pluginPath,
                     NotificationType.WARNING);
             return;
         }

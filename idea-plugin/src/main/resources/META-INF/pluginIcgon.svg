@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- 字母 M（由日志条纹构成） -->
+  <!-- 左竖 -->
+  <line x1="140" y1="180" x2="140" y2="340" stroke="#E53E3E" stroke-width="20" stroke-linecap="round" />
+  <!-- 右竖 -->
+  <line x1="372" y1="180" x2="372" y2="340" stroke="#E53E3E" stroke-width="20" stroke-linecap="round" />
+  <!-- 左斜 -->
+  <line x1="140" y1="180" x2="256" y2="280" stroke="#E53E3E" stroke-width="20" stroke-linecap="round" />
+  <!-- 右斜 -->
+  <line x1="372" y1="180" x2="256" y2="280" stroke="#E53E3E" stroke-width="20" stroke-linecap="round" />
+
+  <!-- 数据库圆柱 -->
+  <ellipse cx="256" cy="355" rx="110" ry="20" fill="none" stroke="#E53E3E" stroke-width="10" opacity="0.4" />
+
+  <!-- 小标签：LOG（极简小字） -->
+  <text x="256" y="440" font-family="Arial, sans-serif" font-size="36" font-weight="bold"
+        fill="#E53E3E" text-anchor="middle" letter-spacing="8">LOG</text>
+</svg>

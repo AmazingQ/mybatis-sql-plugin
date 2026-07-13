@@ -107,7 +107,8 @@ public class AgentLoader {
         // 解析 Agent jar 路径
         String jarPath = resolveAgentJar();
         if (jarPath == null) {
-            lastError = "找不到 sql-agent.jar，请先执行: gradle :sql-agent:shadowJar";
+            String pluginPath = PluginUtil.getPluginInstallPath();
+            lastError = "找不到 sql-agent.jar\n插件路径: " + pluginPath;
             LOG.error(lastError);
             return false;
         }

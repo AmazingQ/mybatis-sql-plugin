@@ -31,10 +31,11 @@ public class PluginStartupActivity implements ProjectActivity {
         // 检查 Agent jar 是否可找到
         String agentJar = PluginUtil.getAgentCoreJarPath();
         if (agentJar == null) {
-            LOG.warn("sql-agent.jar not found! Please run: gradle :sql-agent:shadowJar");
+            String pluginPath = PluginUtil.getPluginInstallPath();
+            LOG.warn("sql-agent.jar not found! Plugin path: " + pluginPath);
             notifyUser(project,
                     "MyBatis SQL Plugin",
-                    "未找到 sql-agent.jar，请先执行构建：\ngradle :sql-agent:shadowJar",
+                    "未找到 sql-agent.jar\n插件路径: " + pluginPath + "\n请确认该目录下存在 sql-agent.jar",
                     NotificationType.WARNING);
         } else {
             LOG.info("Agent jar found: " + agentJar);

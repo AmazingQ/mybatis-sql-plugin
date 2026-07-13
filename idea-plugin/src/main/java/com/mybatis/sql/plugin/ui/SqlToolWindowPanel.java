@@ -180,9 +180,10 @@ public class SqlToolWindowPanel extends JPanel {
             versionLabel.setForeground(new JBColor(new Color(0, 128, 0), new Color(0, 128, 0)));
             versionLabel.setToolTipText(agentJar);
         } else {
+            String pluginPath = com.mybatis.sql.plugin.core.PluginUtil.getPluginInstallPath();
             versionLabel.setText("Agent: 未找到 jar");
             versionLabel.setForeground(JBColor.RED);
-            versionLabel.setToolTipText("未找到 sql-agent.jar，请执行: gradle :sql-agent:shadowJar");
+            versionLabel.setToolTipText("未找到 sql-agent.jar\n插件路径: " + pluginPath);
         }
     }
 

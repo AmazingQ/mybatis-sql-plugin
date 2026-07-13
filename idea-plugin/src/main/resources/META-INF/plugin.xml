@@ -1,10 +1,15 @@
 <idea-plugin>
     <id>com.mybatis.sql.plugin</id>
     <name>MyBatis SQL Log</name>
-    <vendor email="" url="">MyBatis SQL Log</vendor>
+    <vendor email="862999419@qq.com" url="https://github.com/AmazingQ/mybatis-sql-plugin">MyBatis SQL Log</vendor>
 
     <description><![CDATA[
         <h2>MyBatis SQL Log</h2>
+        <p>
+            <strong>Zero-invasion, fully automatic MyBatis SQL log monitoring tool.</strong><br/>
+            View every complete SQL statement executed by your application in real-time within the IDE
+            without modifying any code or configuration.
+        </p>
         <p>
             <strong>零侵入、全自动的 MyBatis SQL 日志监控工具。</strong><br/>
             无需修改任何代码或配置，即可在 IDE 中实时查看应用运行时执行的每一条完整 SQL。
@@ -48,6 +53,24 @@
     ]]></description>
 
     <change-notes><![CDATA[
+        <h3>v1.0.4</h3>
+        <ul>
+            <li>修复 macOS 路径含空格（Application Support）导致无法找到 agent jar 的问题</li>
+            <li>修复 URL 编码路径（%20）未解码导致文件查找失败的问题</li>
+            <li>增强错误提示，显示插件实际安装路径便于诊断</li>
+        </ul>
+        <h3>v1.0.3</h3>
+        <ul>
+            <li>修复从 Marketplace 安装后无法找到 agent jar 的问题</li>
+            <li>增强插件目录路径解析，兼容 JAR 和解压两种加载方式</li>
+        </ul>
+        <h3>v1.0.2</h3>
+        <ul>
+            <li>修复 @Select 注解 SQL 未被捕获的问题</li>
+            <li>Agent 编译目标降级为 Java 8，兼容所有 JVM 版本</li>
+            <li>修复内部 API 使用警告</li>
+            <li>修复集合 API 兼容性警告</li>
+        </ul>
         <h3>v1.0.0</h3>
         <ul>
             <li>首次发布</li>

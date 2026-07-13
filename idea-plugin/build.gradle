@@ -30,19 +30,23 @@ intellijPlatform {
     pluginConfiguration {
         id = 'com.mybatis.sql.plugin'
         name = 'MyBatis SQL Log'
-        version = '1.0.0'
+        version = '1.0.4'
 
         description = '''
+            MyBatis SQL Log - Zero-invasion, fully automatic MyBatis SQL log monitoring tool.
+            View every complete SQL statement executed by your application in real-time within the IDE
+            without modifying any code or configuration.
+
             零侵入、全自动的 MyBatis SQL 日志监控工具。
             无需修改任何代码或配置，即可在 IDE 中实时查看应用运行时执行的每一条完整 SQL。
-            
-            核心特性：
-            - 零侵入：无需修改代码、无需添加依赖
-            - 全自动注入：运行 Java 程序时自动注入 Agent
-            - 完整 SQL 展示：自动填充参数占位符
-            - 兼容拦截器：捕获租户、分页等拦截器改写后的最终 SQL
-            - 多进程支持：支持多个 Java 进程同时监控
-            - 端口可配：监听端口可自定义
+
+            Core Features:
+            - Zero invasion: no code changes, no additional dependencies required
+            - Fully automatic agent injection via JavaProgramPatcher
+            - Complete SQL display with parameter placeholder replacement
+            - Compatible with MyBatis interceptors (tenant, pagination, data permission, etc.)
+            - Multi-process support with PID and process name identification
+            - Configurable listening port
         '''.stripIndent()
 
         ideaVersion {
