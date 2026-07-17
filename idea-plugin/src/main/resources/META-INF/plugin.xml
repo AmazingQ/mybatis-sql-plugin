@@ -55,7 +55,7 @@
     <change-notes><![CDATA[
         <h3>v1.0.6</h3>
         <ul>
-            <li>修复 JDK 8 环境下 -javaagent 路径含空格导致 Agent 无法加载的问题</li>
+            <li>修复 JDK 8 环境下 sql 未打印问题</li>
         </ul>
         <h3>v1.0.5</h3>
         <ul>

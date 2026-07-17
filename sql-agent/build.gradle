@@ -16,11 +16,23 @@ configurations {
     provided
 }
 
+// 构建时生成版本号属性文件
+tasks.register('generateVersionProperties') {
+    def propsFile = layout.buildDirectory.file('generated-resources/agent-version.properties')
+    outputs.file(propsFile)
+    doLast {
+        propsFile.get().asFile.text = "agent.version=${project.version}"
+    }
+}
+
 sourceSets {
     main {
         compileClasspath += configurations.provided
+        resources.srcDir layout.buildDirectory.dir('generated-resources')
     }
 }
+
+tasks.processResources.dependsOn 'generateVersionProperties'
 
 dependencies {
     implementation 'net.bytebuddy:byte-buddy:1.14.11'

@@ -23,24 +23,16 @@ public class SqlAdvice {
                                @Advice.Origin String methodName,
                                @Advice.AllArguments Object[] args) {
         try {
-            System.out.println("[MyBatisSqlAgent] Intercepted: " + handler.getClass().getName() + "." + methodName);
             // handler = BaseStatementHandler 的子类（PreparedStatementHandler / SimpleStatementHandler 等）
             // 从 handler 获取 BoundSql（已经过所有拦截器处理，包含租户、分页等修改）
             Method getBoundSql = handler.getClass().getMethod("getBoundSql");
             Object boundSql = getBoundSql.invoke(handler);
-            if (boundSql == null) {
-                System.out.println("[MyBatisSqlAgent] BoundSql is null");
-                return;
-            }
+            if (boundSql == null) return;
 
             // 获取 SQL 字符串（包含拦截器添加的条件，如 tenant_id = 10010）
             Method getSql = boundSql.getClass().getMethod("getSql");
             String sql = (String) getSql.invoke(boundSql);
-            if (sql == null || sql.isEmpty()) {
-                System.out.println("[MyBatisSqlAgent] SQL is empty");
-                return;
-            }
-            System.out.println("[MyBatisSqlAgent] Captured SQL: " + sql.substring(0, Math.min(100, sql.length())));
+            if (sql == null || sql.isEmpty()) return;
 
             // 从 handler 获取 MappedStatement（通过反射访问内部字段）
             String mapperId = resolveMapperId(handler);
@@ -63,11 +55,9 @@ public class SqlAdvice {
                     System.currentTimeMillis()
             );
             SqlSender.send(event);
-            System.out.println("[MyBatisSqlAgent] SQL sent successfully");
 
         } catch (Exception e) {
             System.err.println("[MyBatisSqlAgent] Error capturing SQL: " + e);
-            e.printStackTrace();
         }
     }
 
@@ -159,7 +149,22 @@ public class SqlAdvice {
                         Object mapping = parameterMappings.get(paramIndex);
                         String property = getMappingProperty(mapping);
                         Object value = resolveParameterValue(metaObject, boundSql, parameter, property);
-                        result.append(formatValue(value));
+                        // null 值处理：= NULL → IS NULL，!= NULL → IS NOT NULL
+                        if (value == null) {
+                            String current = result.toString();
+                            if (current.endsWith("=")) {
+                                result.setLength(current.length() - 1);
+                                result.append("IS NULL");
+                            } else if (current.endsWith("!=") || current.endsWith("<>")) {
+                                int cutLen = current.endsWith("!=") ? 2 : 2;
+                                result.setLength(current.length() - cutLen);
+                                result.append("IS NOT NULL");
+                            } else {
+                                result.append("NULL");
+                            }
+                        } else {
+                            result.append(formatValue(value));
+                        }
                         paramIndex++;
                     } else {
                         result.append('?');
@@ -224,7 +229,18 @@ public class SqlAdvice {
         } catch (Exception ignored) {
         }
 
-        // 2. 通过 MetaObject 获取（MyBatis 原生方式，支持 Map、POJO、嵌套属性）
+        // 2. 简单类型参数直接返回（如 findById(Long id)，parameter 就是 Long 值本身）
+        if (parameter != null && isSimpleType(parameter)) {
+            // property 为 "_parameter" / "value" 或与参数名匹配时，直接返回参数值
+            if ("_parameter".equals(property) || "value".equals(property)
+                    || property == null || property.isEmpty()) {
+                return parameter;
+            }
+            // property 名不为空但参数是简单类型，参数本身就是该字段的值
+            return parameter;
+        }
+
+        // 3. 通过 MetaObject 获取（MyBatis 原生方式，支持 Map、POJO、嵌套属性）
         if (metaObject != null) {
             try {
                 Method hasGetter = metaObject.getClass().getMethod("hasGetter", String.class);
@@ -236,7 +252,7 @@ public class SqlAdvice {
             }
         }
 
-        // 3. 降级：手动从参数对象中提取
+        // 4. 降级：手动从参数对象中提取
         if (parameter == null) return null;
 
         try {
@@ -249,6 +265,18 @@ public class SqlAdvice {
         } catch (Exception e) {
             return null;
         }
+    }
+
+    /**
+     * 判断参数是否为简单类型（Number、String、Boolean、Character、Date 等）
+     */
+    public static boolean isSimpleType(Object obj) {
+        return obj instanceof Number
+                || obj instanceof String
+                || obj instanceof Boolean
+                || obj instanceof Character
+                || obj instanceof Date
+                || obj.getClass().isPrimitive();
     }
 
     /**

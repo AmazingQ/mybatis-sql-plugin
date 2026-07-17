@@ -1,6 +1,8 @@
 package com.mybatis.sql.agent;
 
+import java.io.InputStream;
 import java.lang.instrument.Instrumentation;
+import java.util.Properties;
 
 /**
  * Java Agent 入口类
@@ -10,15 +12,14 @@ public class SqlAgent {
 
     private static volatile boolean installed = false;
 
-    /** Agent 版本号 */
-    public static final String AGENT_VERSION = "1.0.0";
+    /** Agent 版本号，从构建时生成的属性文件中读取 */
+    static final String AGENT_VERSION = loadVersion();
 
     /**
      * agentmain - 通过 Attach API 注入时调用（兼容）
      */
     public static void agentmain(String agentArgs, Instrumentation inst) {
         if (installed) {
-            System.out.println("[MyBatisSqlAgent] Agent already installed, skipping.");
             return;
         }
         install(agentArgs, inst);
@@ -51,7 +52,6 @@ public class SqlAgent {
             System.out.println("[MyBatisSqlAgent] Installing agent v" + AGENT_VERSION
                     + ", reporting to port: " + port);
 
-            // 使用 ByteBuddy 拦截 MyBatis BaseExecutor
             SqlInterceptor.install(inst, port);
 
             installed = true;
@@ -60,5 +60,22 @@ public class SqlAgent {
             System.err.println("[MyBatisSqlAgent] Failed to install agent: " + e.getMessage());
             e.printStackTrace();
         }
+    }
+
+    /**
+     * 从 JAR 内的属性文件加载版本号
+     */
+    private static String loadVersion() {
+        try {
+            InputStream is = SqlAgent.class.getResourceAsStream("/agent-version.properties");
+            if (is != null) {
+                Properties props = new Properties();
+                props.load(is);
+                is.close();
+                return props.getProperty("agent.version", "unknown");
+            }
+        } catch (Exception ignored) {
+        }
+        return "unknown";
     }
 }

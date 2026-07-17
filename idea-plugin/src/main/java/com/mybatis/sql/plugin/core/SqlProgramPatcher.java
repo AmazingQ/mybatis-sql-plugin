@@ -64,26 +64,18 @@ public class SqlProgramPatcher extends JavaProgramPatcher {
 
         // 4. 拼接 -javaagent 参数
         String agentParameter = "-javaagent:" + agentCoreJarPath + "=" + port;
-        LOG.info("JDK version: " + (version != null ? version.getDescription() : "unknown"));
-        LOG.info("Agent parameter: " + agentParameter);
-        LOG.info("Agent jar exists: " + new java.io.File(agentCoreJarPath).exists());
+        LOG.info("JDK: " + (version != null ? version.getDescription() : "unknown")
+                + ", agent: " + agentParameter);
 
         // 5. JDK 17+ 需要添加 --add-opens 参数
         if (version != null && version.isAtLeast(JavaSdkVersion.JDK_17)) {
             for (String opens : ADD_OPENS) {
                 vmParametersList.addParametersString(opens);
             }
-            LOG.info("Added --add-opens for JDK 17+");
         }
 
         // 6. 注入到 JVM 启动参数
         vmParametersList.add(agentParameter);
-
-        LOG.info("Auto-injected sql-agent: " + agentParameter);
-//        notifyAllProjects("MyBatis SQL Agent",
-//                "已注入 Agent 到 [" + configuration.getClass().getSimpleName() + "]\n"
-//                        + "端口: " + port + "  Agent: " + agentCoreJarPath,
-//                NotificationType.INFORMATION);
     }
 
     /**
