@@ -30,23 +30,28 @@ intellijPlatform {
     pluginConfiguration {
         id = 'com.mybatis.sql.plugin'
         name = 'MyBatis SQL Log'
-        version = '1.0.5'
+        version = '1.0.6'
 
         description = '''
-            MyBatis SQL Log - Zero-invasion, fully automatic MyBatis SQL log monitoring tool.
-            View every complete SQL statement executed by your application in real-time within the IDE
-            without modifying any code or configuration.
-
-            零侵入、全自动的 MyBatis SQL 日志监控工具。
-            无需修改任何代码或配置，即可在 IDE 中实时查看应用运行时执行的每一条完整 SQL。
-
-            Core Features:
-            - Zero invasion: no code changes, no additional dependencies required
-            - Fully automatic agent injection via JavaProgramPatcher
-            - Complete SQL display with parameter placeholder replacement
-            - Compatible with MyBatis interceptors (tenant, pagination, data permission, etc.)
-            - Multi-process support with PID and process name identification
-            - Configurable listening port
+            <h2>MyBatis SQL Log</h2>
+            <p>
+                <strong>Zero-invasion, fully automatic MyBatis SQL log monitoring tool.</strong><br/>
+                View every complete SQL statement executed by your application in real-time within the IDE
+                without modifying any code or configuration.
+            </p>
+            <p>
+                <strong>零侵入、全自动的 MyBatis SQL 日志监控工具。</strong><br/>
+                无需修改任何代码或配置，即可在 IDE 中实时查看应用运行时执行的每一条完整 SQL。
+            </p>
+            <h3>Core Features / 核心特性</h3>
+            <ul>
+                <li><b>Zero invasion</b> — No code changes, no additional dependencies required</li>
+                <li><b>Fully automatic</b> — Agent injection via JavaProgramPatcher</li>
+                <li><b>Complete SQL</b> — Parameter placeholder replacement with actual values</li>
+                <li><b>Interceptor compatible</b> — Works with tenant, pagination, data permission interceptors</li>
+                <li><b>Multi-process</b> — Support with PID and process name identification</li>
+                <li><b>Configurable port</b> — Customizable listening port</li>
+            </ul>
         '''.stripIndent()
 
         ideaVersion {

@@ -7,7 +7,6 @@ import java.lang.reflect.Method;
 import java.text.SimpleDateFormat;
 import java.util.Collection;
 import java.util.Date;
-import java.util.List;
 import java.util.Map;
 
 /**
@@ -24,16 +23,24 @@ public class SqlAdvice {
                                @Advice.Origin String methodName,
                                @Advice.AllArguments Object[] args) {
         try {
+            System.out.println("[MyBatisSqlAgent] Intercepted: " + handler.getClass().getName() + "." + methodName);
             // handler = BaseStatementHandler 的子类（PreparedStatementHandler / SimpleStatementHandler 等）
             // 从 handler 获取 BoundSql（已经过所有拦截器处理，包含租户、分页等修改）
             Method getBoundSql = handler.getClass().getMethod("getBoundSql");
             Object boundSql = getBoundSql.invoke(handler);
-            if (boundSql == null) return;
+            if (boundSql == null) {
+                System.out.println("[MyBatisSqlAgent] BoundSql is null");
+                return;
+            }
 
             // 获取 SQL 字符串（包含拦截器添加的条件，如 tenant_id = 10010）
             Method getSql = boundSql.getClass().getMethod("getSql");
             String sql = (String) getSql.invoke(boundSql);
-            if (sql == null || sql.isEmpty()) return;
+            if (sql == null || sql.isEmpty()) {
+                System.out.println("[MyBatisSqlAgent] SQL is empty");
+                return;
+            }
+            System.out.println("[MyBatisSqlAgent] Captured SQL: " + sql.substring(0, Math.min(100, sql.length())));
 
             // 从 handler 获取 MappedStatement（通过反射访问内部字段）
             String mapperId = resolveMapperId(handler);
@@ -56,9 +63,11 @@ public class SqlAdvice {
                     System.currentTimeMillis()
             );
             SqlSender.send(event);
+            System.out.println("[MyBatisSqlAgent] SQL sent successfully");
 
         } catch (Exception e) {
             System.err.println("[MyBatisSqlAgent] Error capturing SQL: " + e);
+            e.printStackTrace();
         }
     }
 

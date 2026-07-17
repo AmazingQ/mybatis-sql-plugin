@@ -3,9 +3,6 @@
     <name>MyBatis SQL Log</name>
     <vendor email="862999419@qq.com" url="https://github.com/AmazingQ/mybatis-sql-plugin">MyBatis SQL Log</vendor>
 
-    <!-- Marketplace 插件图标（256x256 SVG 或 PNG） -->
-    <idea-icon>/META-INF/pluginIcgon.svg</idea-icon>
-
     <description><![CDATA[
         <h2>MyBatis SQL Log</h2>
         <p>
@@ -56,6 +53,10 @@
     ]]></description>
 
     <change-notes><![CDATA[
+        <h3>v1.0.6</h3>
+        <ul>
+            <li>修复 JDK 8 环境下 -javaagent 路径含空格导致 Agent 无法加载的问题</li>
+        </ul>
         <h3>v1.0.5</h3>
         <ul>
             <li>修复 macOS 路径含空格（Application Support）导致无法找到 agent jar 的问题</li>

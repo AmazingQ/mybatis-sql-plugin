@@ -18,18 +18,18 @@ import java.lang.instrument.Instrumentation;
 public class SqlInterceptor {
 
     public static void install(Instrumentation inst, int port) {
+        System.out.println("[MyBatisSqlAgent] Installing ByteBuddy interceptor...");
+
         new AgentBuilder.Default()
                 .with(AgentBuilder.RedefinitionStrategy.RETRANSFORMATION)
                 .type(ElementMatchers.nameEndsWith("BaseStatementHandler"))
-                .transform((builder, typeDescription, classLoader, module, protectionDomain) ->
-                        builder.visit(
-                                Advice.to(SqlAdvice.class)
-                                        .on(ElementMatchers.named("prepare"))
-                        )
-                )
+                .transform(new AgentBuilder.Transformer.ForAdvice()
+                        .advice(ElementMatchers.named("prepare"), SqlAdvice.class.getName()))
                 .installOn(inst);
 
         // 初始化 SqlSender
         SqlSender.init(port);
+
+        System.out.println("[MyBatisSqlAgent] ByteBuddy interceptor installed.");
     }
 }
