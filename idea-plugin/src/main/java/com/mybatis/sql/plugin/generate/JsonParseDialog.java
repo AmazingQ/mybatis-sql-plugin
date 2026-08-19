@@ -14,7 +14,7 @@ import javax.swing.*;
 import java.awt.*;
 
 /**
- * JSONParse 输入对话框
+ * JSON to Fields 输入对话框
  * 粘贴 JSON 文本，点击确认后解析为 JsonElement 供字段生成使用
  */
 public class JsonParseDialog extends DialogWrapper {

@@ -24,7 +24,7 @@
             <li><b>多进程支持</b> — 支持多个 Java 进程同时连接，通过 PID 和进程名区分来源</li>
             <li><b>实时监听</b> — Socket 通信，SQL 执行后毫秒级展示在 IDE 面板中</li>
             <li><b>端口可配</b> — 监听端口可自定义，避免端口冲突</li>
-            <li><b>JSONParse</b> — 在实体类 Generate 菜单中粘贴 JSON，自动生成对应字段（支持嵌套对象与数组）</li>
+            <li><b>JSON to Fields</b> — 在实体类 Generate 菜单中粘贴 JSON，自动生成对应字段（支持嵌套对象与数组）</li>
         </ul>
 
         <h3>工作原理</h3>
@@ -56,7 +56,9 @@
     <change-notes><![CDATA[
         <h3>v1.0.9</h3>
         <ul>
-            <li>新增 JSONParse — 在实体类中通过 Generate 菜单粘贴 JSON，自动生成对应字段（支持嵌套对象与数组）</li>
+            <li>新增 JSON to Fields — 在实体类中通过 Generate 菜单粘贴 JSON，自动生成对应字段（支持嵌套对象与数组）</li>
+            <li>JSON to Fields 字段名自动转标准驼峰命名，与 JSON 键不一致时添加 @JsonProperty 注解保留原始名称</li>
+            <li>JSON to Fields 数组元素自动生成单数命名的静态内部类（如 orders -> Order）</li>
         </ul>
         <h3>v1.0.8</h3>
         <ul>
@@ -128,7 +130,7 @@
         <!-- 实体类 Generate 菜单：粘贴 JSON 自动生成字段 -->
         <action id="MyBatisSql.JsonParseGenerate"
                 class="com.mybatis.sql.plugin.generate.JsonParseGenerateAction"
-                text="JSONParse"
+                text="JSON to Fields"
                 description="根据 JSON 自动生成实体类字段">
             <add-to-group group-id="GenerateGroup" anchor="last"/>
         </action>

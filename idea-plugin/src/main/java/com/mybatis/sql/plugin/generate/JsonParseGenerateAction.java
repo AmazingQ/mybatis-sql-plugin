@@ -18,7 +18,7 @@ import com.intellij.psi.util.PsiTreeUtil;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * JSONParse Generate 动作
+ * JSON to Fields Generate 动作
  * 在实体类中通过 Generate 菜单（Alt+Insert / 右键 Generate）打开 JSON 输入框，
  * 确认后自动在类中生成 JSON 对应的字段
  */
@@ -58,14 +58,14 @@ public class JsonParseGenerateAction extends BaseGenerateAction {
             JsonElement root = dialog.getParsedJson();
 
             try {
-                WriteCommandAction.runWriteCommandAction(project, "JSONParse", null, () -> {
+                WriteCommandAction.runWriteCommandAction(project, "JSON to Fields", null, () -> {
                     JsonFieldGenerator.generateFields(psiClass, root);
                     CodeStyleManager.getInstance(project).reformat(psiClass);
                 }, file);
             } catch (IllegalArgumentException e) {
                 NotificationGroupManager.getInstance()
                         .getNotificationGroup("MyBatis SQL")
-                        .createNotification("JSONParse", e.getMessage(), NotificationType.WARNING)
+                        .createNotification("JSON to Fields", e.getMessage(), NotificationType.WARNING)
                         .notify(project);
             }
         }
