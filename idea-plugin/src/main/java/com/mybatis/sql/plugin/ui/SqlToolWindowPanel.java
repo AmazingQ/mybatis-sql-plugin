@@ -16,6 +16,8 @@ import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.awt.datatransfer.StringSelection;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.function.Consumer;
@@ -38,6 +40,9 @@ public class SqlToolWindowPanel extends JPanel {
     /** 全局事件监听器引用（用于 dispose 时移除） */
     private Consumer<SqlEvent> eventListener;
 
+    /** 端口占用对话框引用（用于点击切换开关） */
+    private PortInspectorDialog portInspectorDialog;
+
     private static final SimpleDateFormat TIME_FORMAT = new SimpleDateFormat("HH:mm:ss.SSS");
 
     public SqlToolWindowPanel(Project project, ToolWindow toolWindow) {
@@ -56,6 +61,11 @@ public class SqlToolWindowPanel extends JPanel {
         JButton portBtn = new JButton("设置端口");
         portBtn.addActionListener(e -> doChangePort());
         buttonPanel.add(portBtn);
+
+        JButton portInspectorBtn = new JButton("端口占用");
+        portInspectorBtn.setToolTipText("查看所有 Java 进程的端口占用情况，支持停止进程");
+        portInspectorBtn.addActionListener(e -> showPortInspector());
+        buttonPanel.add(portInspectorBtn);
 
         JButton clearBtn = new JButton("清空 SQL");
         clearBtn.addActionListener(e -> doClear());
@@ -185,6 +195,29 @@ public class SqlToolWindowPanel extends JPanel {
             versionLabel.setForeground(JBColor.RED);
             versionLabel.setToolTipText("未找到 sql-agent.jar\n插件路径: " + pluginPath);
         }
+    }
+
+    /**
+     * 显示/关闭端口占用对话框（点击切换开关）
+     */
+    private void showPortInspector() {
+        // 已打开则关闭，避免重复新建窗口
+        if (portInspectorDialog != null && portInspectorDialog.isShowing()) {
+            portInspectorDialog.dispose();
+            portInspectorDialog = null;
+            return;
+        }
+
+        Window parent = SwingUtilities.getWindowAncestor(this);
+        portInspectorDialog = new PortInspectorDialog(parent);
+        // 窗口通过任意方式关闭（关闭按钮/ESC）后清理引用
+        portInspectorDialog.addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosed(WindowEvent e) {
+                portInspectorDialog = null;
+            }
+        });
+        portInspectorDialog.setVisible(true);
     }
 
     /**

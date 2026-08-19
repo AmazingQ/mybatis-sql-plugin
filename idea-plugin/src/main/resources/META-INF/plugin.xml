@@ -24,6 +24,7 @@
             <li><b>多进程支持</b> — 支持多个 Java 进程同时连接，通过 PID 和进程名区分来源</li>
             <li><b>实时监听</b> — Socket 通信，SQL 执行后毫秒级展示在 IDE 面板中</li>
             <li><b>端口可配</b> — 监听端口可自定义，避免端口冲突</li>
+            <li><b>JSONParse</b> — 在实体类 Generate 菜单中粘贴 JSON，自动生成对应字段（支持嵌套对象与数组）</li>
         </ul>
 
         <h3>工作原理</h3>
@@ -53,6 +54,20 @@
     ]]></description>
 
     <change-notes><![CDATA[
+        <h3>v1.0.9</h3>
+        <ul>
+            <li>新增 JSONParse — 在实体类中通过 Generate 菜单粘贴 JSON，自动生成对应字段（支持嵌套对象与数组）</li>
+        </ul>
+        <h3>v1.0.8</h3>
+        <ul>
+            <li>端口占用窗口支持点击切换 — 再次点击"端口占用"按钮时关闭已打开的窗口，不再重复新建</li>
+        </ul>
+        <h3>v1.0.7</h3>
+        <ul>
+            <li>新增端口占用查看功能 — 查看所有 Java 进程端口占用，支持按端口/进程名搜索，支持停止进程</li>
+            <li>修复简单类型参数（如 Long id）SQL 占位符未正确填充的问题</li>
+            <li>修复 NULL 参数值显示为 = NULL 而非 IS NULL 的问题</li>
+        </ul>
         <h3>v1.0.6</h3>
         <ul>
             <li>修复 JDK 8 环境下 sql 未打印问题</li>
@@ -108,4 +123,14 @@
         <!-- 通知组 -->
         <notificationGroup id="MyBatis SQL" displayType="BALLOON"/>
     </extensions>
+
+    <actions>
+        <!-- 实体类 Generate 菜单：粘贴 JSON 自动生成字段 -->
+        <action id="MyBatisSql.JsonParseGenerate"
+                class="com.mybatis.sql.plugin.generate.JsonParseGenerateAction"
+                text="JSONParse"
+                description="根据 JSON 自动生成实体类字段">
+            <add-to-group group-id="GenerateGroup" anchor="last"/>
+        </action>
+    </actions>
 </idea-plugin>

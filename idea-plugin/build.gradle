@@ -30,7 +30,7 @@ intellijPlatform {
     pluginConfiguration {
         id = 'com.mybatis.sql.plugin'
         name = 'MyBatis SQL Log'
-        version = '1.0.6'
+        version = '1.0.9'
 
         description = '''
             <h2>MyBatis SQL Log</h2>
@@ -51,6 +51,7 @@ intellijPlatform {
                 <li><b>Interceptor compatible</b> — Works with tenant, pagination, data permission interceptors</li>
                 <li><b>Multi-process</b> — Support with PID and process name identification</li>
                 <li><b>Configurable port</b> — Customizable listening port</li>
+                <li><b>JSONParse</b> — Generate entity fields from JSON via Generate menu</li>
             </ul>
         '''.stripIndent()
 
